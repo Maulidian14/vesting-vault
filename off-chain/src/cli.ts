@@ -9,6 +9,7 @@ import {
 } from "./contract.js";
 import {
   createVestingContractFromEnv,
+  getChainNowMs,
   loadEnv,
   topupOnDevnet,
 } from "./node.js";
@@ -172,7 +173,7 @@ async function claimOrCancel(
   validFromMs: string | undefined,
 ): Promise<void> {
   const env = requireEnv();
-  const { contract } = await createVestingContractFromEnv({ env });
+  const { contract, provider } = await createVestingContractFromEnv({ env });
 
   const found = await contract.getVestingDatum(lockTxHash);
   if (found === undefined) {
@@ -181,8 +182,14 @@ async function claimOrCancel(
     );
   }
   const { utxo, datum } = found;
+  // Default validFrom is CHAIN time (tip block), not the wall clock: the VM
+  // clock can run seconds ahead of the chain tip, and a transaction whose
+  // invalidBefore slot is still in the future is refused with
+  // OutsideValidityIntervalUTxO. An explicit validFromMs is used as-is.
   const validFrom =
-    validFromMs === undefined ? Date.now() : Number(validFromMs);
+    validFromMs === undefined
+      ? await getChainNowMs(provider)
+      : Number(validFromMs);
   if (!Number.isSafeInteger(validFrom) || validFrom < 0) {
     throw new Error(`validFromMs must be a non-negative integer, got "${validFromMs}"`);
   }

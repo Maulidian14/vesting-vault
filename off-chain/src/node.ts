@@ -104,6 +104,27 @@ export function loadEnv(
   };
 }
 
+/**
+ * Chain time in POSIX ms, from the provider's tip block. The VM wall clock
+ * can run a few seconds ahead of the chain tip; a transaction whose
+ * `invalidBefore` slot is still in the future is refused with
+ * OutsideValidityIntervalUTxO. Using the tip block's time guarantees the
+ * validity lower bound is at or behind the current slot. Falls back to the
+ * wall clock minus 2 minutes when the tip cannot be read.
+ */
+export async function getChainNowMs(
+  provider: ChainProvider,
+): Promise<number> {
+  try {
+    const tip = await provider.get("tip");
+    const blockTime = Array.isArray(tip) ? Number(tip[0]?.block_time) : NaN;
+    if (Number.isFinite(blockTime) && blockTime > 0) return blockTime * 1000;
+  } catch {
+    // fall through to the wall-clock fallback
+  }
+  return Date.now() - 120_000;
+}
+
 /** Construct the chain provider described by the resolved environment. */
 export function createProvider(config: ProviderConfig): ChainProvider {
   if (config.kind === "yaci") {

@@ -1,7 +1,7 @@
 import { KoiosProvider, YaciProvider } from "@meshsdk/core";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
-import { createProvider, loadEnv } from "./node.js";
+import { createProvider, getChainNowMs, loadEnv } from "./node.js";
 
 // Provider wiring: Koios Preprod is the public fallback when no devnet is up
 // (INDEXER_URL blank), and it needs no API key — only a wallet mnemonic.
@@ -51,7 +51,10 @@ describe("provider wiring (Koios fallback)", () => {
     process.env.INDEXER_URL = "";
     delete process.env.DEMETER_API_KEY;
 
-    const result = loadEnv();
+    // Hermetic: pass a non-existent env file so the deployer mnemonic in
+    // the real off-chain/.env.local (created 10 Des 22:29 WIB) cannot leak
+    // into this test through dotenv.
+    const result = loadEnv([".env.does-not-exist"]);
     expect(result.ok).toBe(false);
     if (result.ok) return;
     expect(result.missing).toContain("MNEMONIC");
@@ -94,5 +97,31 @@ describe("provider wiring (Koios fallback)", () => {
       url: "http://localhost:8080",
     });
     expect(provider).toBeInstanceOf(YaciProvider);
+  });
+});
+
+describe("getChainNowMs (chain time for validity bounds)", () => {
+  type ProviderStub = Parameters<typeof getChainNowMs>[0];
+
+  it("uses the tip block time when the provider serves it", async () => {
+    const provider = {
+      get: async (url: string) => {
+        expect(url).toBe("tip");
+        return [{ block_time: 1796917000 }];
+      },
+    } as unknown as ProviderStub;
+    await expect(getChainNowMs(provider)).resolves.toBe(1796917000000);
+  });
+
+  it("falls back to wall clock minus 2 minutes when the tip fails", async () => {
+    const provider = {
+      get: async () => {
+        throw new Error("no tip");
+      },
+    } as unknown as ProviderStub;
+    const before = Date.now();
+    const got = await getChainNowMs(provider);
+    expect(got).toBeGreaterThanOrEqual(before - 125_000);
+    expect(got).toBeLessThanOrEqual(before - 115_000);
   });
 });

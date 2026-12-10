@@ -702,6 +702,10 @@ export type ClaimParams = {
    * POSIX ms the transaction is valid from: the on-chain "now" the vested
    * amount is computed at. The builder rounds it up to a slot start, which
    * only vests more, so the remainder computed here stays sufficient.
+   * Callers must pass a value at or behind chain time (see `getChainNowMs`
+   * in node.ts): a wall clock ahead of the chain tip makes `invalidBefore`
+   * a future slot and the ledger refuses the transaction with
+   * OutsideValidityIntervalUTxO.
    */
   validFrom: number;
   /**
@@ -752,7 +756,12 @@ export type CancelParams = {
   vestingUtxo: UTxO;
   /** Its datum. */
   datum: VestingDatum;
-  /** POSIX ms the transaction is valid from; must be strictly after `recoveryTime`. */
+  /**
+   * POSIX ms the transaction is valid from; must be strictly after
+   * `recoveryTime`. Same chain-time rule as claim: pass a value at or behind
+   * chain time (see `getChainNowMs` in node.ts), or the ledger refuses the
+   * transaction with OutsideValidityIntervalUTxO.
+   */
   validFrom: number;
   /**
    * Required only when `datum.locker` is a **script** credential: how to invoke
