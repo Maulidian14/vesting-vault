@@ -6,9 +6,20 @@ name = "aiken-lang/stdlib"
 version = "v4.0.0"
 source = "github"
 
+[[requirements]]
+name = "input-output-hk/contracts-library-aiken"
+version = "v0.2.0"
+source = "github"
+
 [[packages]]
 name = "aiken-lang/stdlib"
 version = "v4.0.0"
+requirements = []
+source = "github"
+
+[[packages]]
+name = "input-output-hk/contracts-library-aiken"
+version = "v0.2.0"
 requirements = []
 source = "github"
 

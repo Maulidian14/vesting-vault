@@ -15,4 +15,13 @@ name = "aiken-lang/stdlib"
 version = "v4.0.0"
 source = "github"
 
+# ContractsLibrary (input-output-hk/contracts-library-aiken v0.2.0, Apache-2.0):
+# reusable on-chain validation logic for linear vesting. Our validator
+# (validators/linear_vesting.ak) is a thin wrapper over its
+# contracts_library/vesting/linear + types modules.
+[[dependencies]]
+name = "input-output-hk/contracts-library-aiken"
+version = "v0.2.0"
+source = "github"
+
 [config]
