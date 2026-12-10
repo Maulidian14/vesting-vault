@@ -28,6 +28,13 @@ test-off-chain:
     @echo '{{BOLD + CYAN}}▶ off-chain · testing · MeshJS{{NORMAL}}'
     @just -f off-chain/Justfile test
 
+# --- Frontend (Next.js) ---
+# Dev server on http://localhost:3000 against Koios Preprod. Requires the
+# on-chain blueprint (built by `just build` / the recipe builds it via
+# off-chain) and a CIP-30 wallet on Preprod in the browser.
+frontend:
+    @just -f frontend/Justfile dev
+
 # --- Devnet (Yaci DevKit) ---
 test-integration:
     @echo '{{BOLD + CYAN}}▶ devnet · integration test · Yaci DevKit{{NORMAL}}'

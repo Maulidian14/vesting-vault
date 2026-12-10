@@ -1,0 +1,30 @@
+# Frontend component (Next.js + MeshJS) — Vesting Vault
+# Part of vesting-vault. The app reads the chain through Koios Preprod (no
+# key) and signs with the user's own CIP-30 wallet (BrowserWallet). It never
+# holds a mnemonic: the deployer mnemonic lives in off-chain/.env.local only.
+
+# Install dependencies only when needed — node_modules is missing, or
+# package.json changed since the last install.
+_install:
+    @if [ ! -d node_modules ] || [ package.json -nt node_modules ]; then npm install --no-fund --no-audit --loglevel=error; fi
+
+# Type-check + production build. The off-chain library must be built first
+# (it carries the bundled blueprint); build it when its dist is stale.
+build: _install
+    @just -f ../off-chain/Justfile build
+    @npm run --silent build
+
+test: _install
+    @npm run --silent typecheck
+
+# Dev server on http://localhost:3000 against Koios Preprod.
+dev: _install
+    @just -f ../off-chain/Justfile build
+    npm run dev
+
+# Production server (after `just -f frontend/Justfile build`).
+start: _install
+    npm run start
+
+clean:
+    @rm -rf node_modules .next
