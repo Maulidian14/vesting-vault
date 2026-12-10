@@ -66,6 +66,28 @@ describe("provider wiring (Koios fallback)", () => {
     expect(provider).toBeInstanceOf(KoiosProvider);
   });
 
+  it("Koios provider sends NO Authorization header on the keyless public tier", () => {
+    // Regression test (10 Des 2026): Mesh's URL form always sets
+    // `Authorization: Bearer undefined` (no token arg), which Koios rejects
+    // with 403 "Unauthorized Auth Token". The keyless public tier must send
+    // no Authorization header at all. Access the axios instance through a
+    // cast — the header is an implementation detail, but it is exactly the
+    // thing Koios rejects on.
+    const provider = createProvider({
+      kind: "koios",
+      url: "https://preprod.koios.rest/api/v1",
+    });
+    const headers = (
+      provider as unknown as {
+        _axiosInstance: { defaults: { headers: Record<string, unknown> } };
+      }
+    )._axiosInstance.defaults.headers;
+    // axios keeps create-time headers as plain properties here (no .get()).
+    expect(headers.Authorization).toBeUndefined();
+    const common = headers.common as Record<string, unknown> | undefined;
+    expect(common?.Authorization).toBeUndefined();
+  });
+
   it("createProvider still builds a YaciProvider for kind yaci", () => {
     const provider = createProvider({
       kind: "yaci",

@@ -112,7 +112,20 @@ export function createProvider(config: ProviderConfig): ChainProvider {
       ? new YaciProvider(config.url, config.adminUrl)
       : new YaciProvider(config.url);
   }
-  // A URL (not a project id) selects Mesh's custom-endpoint mode.
+  // Koios public tier (no token): a *.koios.rest URL is converted to Mesh's
+  // network-name form (e.g. https://preprod.koios.rest/api/v1 -> "preprod").
+  // Mesh's URL form ALWAYS sets `Authorization: Bearer ${token}` — with no
+  // token arg that becomes `Bearer undefined`, which Koios rejects with 403
+  // "Unauthorized Auth Token". The network-name form only sets the header
+  // when a token string is actually given, so the keyless request carries no
+  // Authorization header at all (verified live 10 Des 2026: tip + protocol
+  // params OK). Non-koios.rest URLs keep the URL form.
+  // NOTE: the single-arg call type-checks via the `baseUrl: string` overload;
+  // at runtime Mesh treats any non-http string as a network name.
+  const koiosMatch = config.url.match(
+    /^https:\/\/([a-z0-9-]+)\.koios\.rest\/api\/v1\/?$/i,
+  );
+  if (koiosMatch) return new KoiosProvider(koiosMatch[1]);
   return new KoiosProvider(config.url);
 }
 
