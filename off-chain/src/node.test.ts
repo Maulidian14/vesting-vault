@@ -1,0 +1,76 @@
+import { KoiosProvider, YaciProvider } from "@meshsdk/core";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+
+import { createProvider, loadEnv } from "./node.js";
+
+// Provider wiring: Koios Preprod is the public fallback when no devnet is up
+// (INDEXER_URL blank), and it needs no API key — only a wallet mnemonic.
+// These tests touch process.env only; they make no network calls.
+
+const FAKE_MNEMONIC = "abandon ".repeat(23) + "about";
+const ENV_KEYS = [
+  "MNEMONIC",
+  "INDEXER_URL",
+  "CARDANO_NETWORK",
+  "KOIOS_PREPROD_URL",
+  "DEMETER_API_KEY",
+  "YACI_ADMIN_URL",
+] as const;
+
+let saved: Record<string, string | undefined> = {};
+
+beforeEach(() => {
+  saved = {};
+  for (const key of ENV_KEYS) saved[key] = process.env[key];
+});
+
+afterEach(() => {
+  for (const key of ENV_KEYS) {
+    if (saved[key] === undefined) delete process.env[key];
+    else process.env[key] = saved[key];
+  }
+});
+
+describe("provider wiring (Koios fallback)", () => {
+  it("picks Koios Preprod when INDEXER_URL is blank, with no key", () => {
+    process.env.MNEMONIC = FAKE_MNEMONIC;
+    process.env.INDEXER_URL = "";
+    delete process.env.DEMETER_API_KEY;
+
+    const result = loadEnv();
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    expect(result.env.provider.kind).toBe("koios");
+    if (result.env.provider.kind !== "koios") return;
+    expect(result.env.provider.url).toContain("koios.rest");
+    expect(result.env.network).toBe("preprod");
+  });
+
+  it("needs only MNEMONIC on the Koios path (no DEMETER_API_KEY)", () => {
+    delete process.env.MNEMONIC;
+    process.env.INDEXER_URL = "";
+    delete process.env.DEMETER_API_KEY;
+
+    const result = loadEnv();
+    expect(result.ok).toBe(false);
+    if (result.ok) return;
+    expect(result.missing).toContain("MNEMONIC");
+    expect(result.missing.join(" ")).not.toMatch(/DEMETER|BLOCKFROST/i);
+  });
+
+  it("createProvider builds a KoiosProvider for kind koios", () => {
+    const provider = createProvider({
+      kind: "koios",
+      url: "https://preprod.koios.rest/api/v1",
+    });
+    expect(provider).toBeInstanceOf(KoiosProvider);
+  });
+
+  it("createProvider still builds a YaciProvider for kind yaci", () => {
+    const provider = createProvider({
+      kind: "yaci",
+      url: "http://localhost:8080",
+    });
+    expect(provider).toBeInstanceOf(YaciProvider);
+  });
+});
